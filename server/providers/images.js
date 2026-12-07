@@ -1,0 +1,30 @@
+import OpenAI from 'openai';
+
+// Pluggable image providers. Each provider's content policy applies; this app
+// does not try to get around them. Add new providers here.
+const STYLE = 'Graphic-novel comic panel, bold ink lines, cinematic lighting. All characters are adults.';
+
+const providers = {
+  async demo(description) {
+    const label = encodeURIComponent(description.slice(0, 40));
+    return `https://placehold.co/768x768/1b1b2f/e0e0ff?text=${label}`;
+  },
+  async openai(description) {
+    const client = new OpenAI();
+    const res = await client.images.generate({
+      model: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1',
+      prompt: `${STYLE}\n\n${description}`,
+      size: '1024x1024',
+      // 'low' is OpenAI's less strict setting: suggestive, non-explicit art. Nudity is still blocked.
+      moderation: process.env.OPENAI_MODERATION || 'low',
+    });
+    return `data:image/png;base64,${res.data[0].b64_json}`;
+  },
+};
+
+export async function drawPanel(description) {
+  const name = process.env.IMAGE_PROVIDER || 'demo';
+  const provider = providers[name];
+  if (!provider) throw new Error(`Unknown IMAGE_PROVIDER: ${name}`);
+  return provider(description);
+}

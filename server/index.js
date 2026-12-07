@@ -1,0 +1,37 @@
+import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { checkStoryText } from './safety.js';
+import { writeComic } from './providers/story.js';
+import { drawPanel } from './providers/images.js';
+
+const app = express();
+app.use(express.json({ limit: '200kb' }));
+
+app.post('/api/comic', async (req, res) => {
+  const story = String(req.body?.story || '').trim();
+  if (!story) return res.status(400).json({ error: 'Please write a story first.' });
+  const check = checkStoryText(story);
+  if (!check.ok) return res.status(400).json({ error: check.reason });
+  try {
+    const comic = await writeComic(story);
+    for (const page of comic.pages) {
+      for (const panel of page.panels) {
+        const panelCheck = checkStoryText(`${panel.description} ${panel.caption}`);
+        if (!panelCheck.ok) return res.status(400).json({ error: panelCheck.reason });
+        panel.image = await drawPanel(panel.description);
+      }
+    }
+    res.json(comic);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Something went wrong making the comic.' });
+  }
+});
+
+const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+app.use(express.static(dist));
+app.get(/^(?!\/api).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+
+const port = process.env.PORT || 3001;
+app.listen(port, () => console.log(`after-dark-comics server on :${port}`));

@@ -1,0 +1,14 @@
+# Separate Render service. Do not reuse anything from the kids' app.
+services:
+  - type: web
+    name: after-dark-comics
+    runtime: node
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: IMAGE_PROVIDER
+        value: demo
