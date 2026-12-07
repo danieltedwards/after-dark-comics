@@ -16,7 +16,7 @@ This is a **completely separate** project from the kids' dream-comic app. It sha
 
 ## Run it
 ```
-cp .env.example .env   # leave keys empty for demo mode
+cp .env.example .env   # add keys, or set DEMO_MODE=true and IMAGE_PROVIDER=demo
 npm install
 npm run dev            # http://localhost:5173
 ```

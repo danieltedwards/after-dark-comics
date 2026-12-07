@@ -25,7 +25,8 @@ app.post('/api/comic', async (req, res) => {
     res.json(comic);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Something went wrong making the comic.' });
+    const missingKey = /API_KEY is not set/.test(err.message);
+    res.status(500).json({ error: missingKey ? 'The app is missing an API key. Add it in Render > Environment.' : 'Something went wrong making the comic.' });
   }
 });
 

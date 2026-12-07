@@ -8,7 +8,10 @@ Rules:
 - 4 to 6 pages, 1 to 4 panels per page.`;
 
 export async function writeComic(story) {
-  if (!process.env.ANTHROPIC_API_KEY) return demoComic(story);
+  if (!process.env.ANTHROPIC_API_KEY) {
+    if (process.env.DEMO_MODE === 'true') return demoComic(story);
+    throw new Error('ANTHROPIC_API_KEY is not set');
+  }
   const client = new Anthropic();
   const msg = await client.messages.create({
     model: process.env.STORY_MODEL || 'claude-sonnet-5-5',
