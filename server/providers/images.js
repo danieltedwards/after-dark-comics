@@ -23,9 +23,11 @@ const providers = {
 };
 
 export async function drawPanel(description) {
-  const name = process.env.IMAGE_PROVIDER || 'openai';
+  let name = (process.env.IMAGE_PROVIDER || 'openai').trim().toLowerCase();
+  if (!providers[name]) {
+    console.warn(`IMAGE_PROVIDER "${name.slice(0, 4)}..." is not a known provider; using openai`);
+    name = 'openai';
+  }
   if (name === 'openai' && !process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set');
-  const provider = providers[name];
-  if (!provider) throw new Error(`Unknown IMAGE_PROVIDER: ${name}`);
-  return provider(description);
+  return providers[name](description);
 }
