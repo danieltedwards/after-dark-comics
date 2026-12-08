@@ -11,14 +11,25 @@ const providers = {
   },
   async openai(description) {
     const client = new OpenAI();
-    const res = await client.images.generate({
-      model: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1',
-      prompt: `${STYLE}\n\n${description}`,
-      size: '1024x1024',
-      // 'low' is OpenAI's less strict setting: suggestive, non-explicit art. Nudity is still blocked.
-      moderation: process.env.OPENAI_MODERATION || 'low',
-    });
-    return `data:image/png;base64,${res.data[0].b64_json}`;
+    // Try the configured model first, then newer/older known names.
+    const models = [...new Set([process.env.OPENAI_IMAGE_MODEL, 'gpt-image-2', 'gpt-image-1.5'].filter(Boolean))];
+    let lastErr;
+    for (const model of models) {
+      try {
+        const res = await client.images.generate({
+          model,
+          prompt: `${STYLE}\n\n${description}`,
+          size: '1024x1024',
+          // 'low' is OpenAI's less strict setting: suggestive, non-explicit art. Nudity is still blocked.
+          moderation: process.env.OPENAI_MODERATION || 'low',
+        });
+        return `data:image/png;base64,${res.data[0].b64_json}`;
+      } catch (err) {
+        lastErr = err;
+        if (!/model/i.test(String(err.message))) throw err;
+      }
+    }
+    throw lastErr;
   },
 };
 
