@@ -15,18 +15,19 @@ app.post('/api/comic', async (req, res) => {
   if (!check.ok) return res.status(400).json({ error: check.reason });
   try {
     const comic = await writeComic(story);
-    for (const page of comic.pages) {
-      for (const panel of page.panels) {
-        const panelCheck = checkStoryText(`${panel.description} ${panel.caption}`);
-        if (!panelCheck.ok) return res.status(400).json({ error: panelCheck.reason });
-        panel.image = await drawPanel(panel.description);
-      }
+    const panels = comic.pages.flatMap((page) => page.panels);
+    for (const panel of panels) {
+      const panelCheck = checkStoryText(`${panel.description} ${panel.caption}`);
+      if (!panelCheck.ok) return res.status(400).json({ error: panelCheck.reason });
     }
+    await Promise.all(panels.map(async (panel) => { panel.image = await drawPanel(panel.description); }));
     res.json(comic);
   } catch (err) {
     console.error(err);
     const missingKey = /API_KEY is not set/.test(err.message);
-    res.status(500).json({ error: missingKey ? 'The app is missing an API key. Add it in Render > Environment.' : 'Something went wrong making the comic.' });
+    // Short, key-free detail so problems can be diagnosed from the page.
+    const detail = `${err.status ? err.status + ' ' : ''}${String(err.message || err).replace(/sk-[\w-]+/g, 'sk-***').slice(0, 200)}`;
+    res.status(500).json({ error: missingKey ? 'The app is missing an API key. Add it in Render > Environment.' : `Something went wrong making the comic. (${detail})` });
   }
 });
 
